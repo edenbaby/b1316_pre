@@ -17,19 +17,40 @@ session_start();
 // Get recipient details
 $to_user_id = null;
 $to_email = '';
+$new_user_only = $_POST['new_user_only'] ?? '';
 
 
 if (!empty($_POST['to_address'])) {
     $to_email = $_POST['to_address'];
 } else {
-    // Default to a random registered user's email address
     try {
         $pdo = getDBConnection();
-        $stmt = $pdo->prepare("SELECT id, email FROM users WHERE registered = true ORDER BY RANDOM() LIMIT 1");
-        $stmt->execute();
-        $random_user = $stmt->fetch(PDO::FETCH_ASSOC);
-        $to_user_id = $random_user['id'] ?? null;
-        $to_email = $random_user['email'] ?? "other.josh.gearheart+php@gmail.com";
+        if (!empty($new_user_only) && isset($_SESSION['user_id'])) {
+            $stmt = $pdo->prepare("
+                SELECT id, email
+                FROM users
+                WHERE registered = true
+                  AND id != :current_user_id
+                  AND id NOT IN (
+                    SELECT recipient_id FROM messages WHERE sender_id = :current_user_id
+                    UNION
+                    SELECT sender_id FROM messages WHERE recipient_id = :current_user_id
+                  )
+                ORDER BY RANDOM()
+                LIMIT 1
+            ");
+            $stmt->execute(['current_user_id' => $_SESSION['user_id']]);
+            $random_user = $stmt->fetch(PDO::FETCH_ASSOC);
+        }
+        if (empty($random_user) && empty($new_user_only)) {
+            $stmt = $pdo->prepare("SELECT id, email FROM users WHERE registered = true ORDER BY RANDOM() LIMIT 1");
+            $stmt->execute();
+            $random_user = $stmt->fetch(PDO::FETCH_ASSOC);
+        }
+        if (!empty($random_user)) {
+            $to_user_id = $random_user['id'] ?? null;
+            $to_email = $random_user['email'] ?? "other.josh.gearheart+php@gmail.com";
+        }
     } catch (PDOException $e) {
         $to_email = "other.josh.gearheart+php@gmail.com";
     }
