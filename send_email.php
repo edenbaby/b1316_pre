@@ -27,6 +27,7 @@
   
   // Get recipient email if user was selected
   $to_address = $_GET['to_address'] ?? '';
+  $new_user_only = isset($_GET['new_user_only']) ? '1' : '';
   $recipient_name = '';
   if (isset($to_address)) {
     try {
@@ -58,6 +59,7 @@
         <input type="hidden" name="name" value="<?php echo htmlspecialchars($user_name); ?>">
         <input type="hidden" name="email" value="<?php echo htmlspecialchars($user_email); ?>">
         <input type="hidden" name="to_address" value="<?php echo htmlspecialchars($to_address); ?>">
+        <input type="hidden" name="new_user_only" value="<?php echo htmlspecialchars($new_user_only); ?>">
 
 
         <label for="message_type" class="block text-gray-700 mb-2 custom-form-label">Message Type:</label>
